@@ -1,0 +1,270 @@
+{
+  "info": {
+    "name": "Sahulat Platform API (MWAD-F)",
+    "description": "Complete Postman collection for Sahulat MERN + Socket.IO platform (Auth, RBAC, Providers, Bookings, Wallet Idempotency, Notifications, Reviews, Admin).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api" },
+    { "key": "token", "value": "" },
+    { "key": "bookingId", "value": "" },
+    { "key": "trackingNumber", "value": "SH-2026-0001" },
+    { "key": "idempotencyKey", "value": "postman-idem-001" }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "request": { "method": "GET", "url": "{{baseUrl}}/health" }
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login (Customer / Provider / Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.token) pm.collectionVariables.set('token', json.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"customer@sahulat.pk\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Register Customer",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Sara Khan\",\n  \"email\": \"sara.khan@example.pk\",\n  \"password\": \"Password123!\",\n  \"role\": \"Customer\",\n  \"area\": \"DHA\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "Register Admin (Invite Code Required)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"New Admin\",\n  \"email\": \"new.admin@sahulat.pk\",\n  \"password\": \"Password123!\",\n  \"role\": \"Admin\",\n  \"inviteCode\": \"SAHULAT-ADMIN-2026\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "Get Current Profile",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/auth/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Services & Providers",
+      "item": [
+        {
+          "name": "List Services",
+          "request": { "method": "GET", "url": "{{baseUrl}}/services" }
+        },
+        {
+          "name": "List Verified Providers",
+          "request": { "method": "GET", "url": "{{baseUrl}}/providers?verified=true" }
+        },
+        {
+          "name": "Provider Apply (Multipart Documents)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "providerName", "value": "Karachi Pro Electric", "type": "text" },
+                { "key": "serviceId", "value": "S002", "type": "text" },
+                { "key": "areasServed", "value": "DHA, Clifton", "type": "text" },
+                { "key": "yearsExperience", "value": "4", "type": "text" },
+                { "key": "documents", "type": "file", "src": "" }
+              ]
+            },
+            "url": "{{baseUrl}}/providers/apply"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bookings & Public Tracking",
+      "item": [
+        {
+          "name": "Create Booking (Customer)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serviceId\": \"S001\",\n  \"area\": \"DHA\",\n  \"scheduledDate\": \"2026-12-06\",\n  \"scheduledSlot\": \"10:00\",\n  \"quotedPricePkr\": 4000,\n  \"address\": \"Street 5, DHA Phase 6\"\n}"
+            },
+            "url": "{{baseUrl}}/bookings"
+          }
+        },
+        {
+          "name": "List Role-Scoped Bookings",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/bookings"
+          }
+        },
+        {
+          "name": "Update Booking Status (Provider/Customer/Admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Accepted\",\n  \"note\": \"On my way soon\"\n}"
+            },
+            "url": "{{baseUrl}}/bookings/{{bookingId}}/status"
+          }
+        },
+        {
+          "name": "Get Booking Receipt",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/bookings/{{bookingId}}/receipt"
+          }
+        },
+        {
+          "name": "Public QR Tracking (Limited Info)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/bookings/track/{{trackingNumber}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Wallet Payments (Idempotent)",
+      "item": [
+        {
+          "name": "Get Wallet Balance & History",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/payments/wallet"
+          }
+        },
+        {
+          "name": "Pay Booking from Wallet (Idempotent)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{idempotencyKey}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookingId\": \"{{bookingId}}\"\n}"
+            },
+            "url": "{{baseUrl}}/payments/pay"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Notifications & Reviews",
+      "item": [
+        {
+          "name": "List Notifications + Unread Count",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/notifications"
+          }
+        },
+        {
+          "name": "Mark All Notifications Read",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/notifications/read-all"
+          }
+        },
+        {
+          "name": "Submit Review (Completed Booking)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookingId\": \"{{bookingId}}\",\n  \"rating\": 5,\n  \"comment\": \"Excellent and punctual service!\"\n}"
+            },
+            "url": "{{baseUrl}}/reviews"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin Console",
+      "item": [
+        {
+          "name": "Admin Overview Analytics",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/admin/overview"
+          }
+        },
+        {
+          "name": "Admin Bookings Search & Filter",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/admin/bookings?status=All&category=All"
+          }
+        },
+        {
+          "name": "Admin Verify/Reject Provider",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"verified\",\n  \"notes\": \"Documents verified\"\n}"
+            },
+            "url": "{{baseUrl}}/admin/providers/:id/verify"
+          }
+        }
+      ]
+    }
+  ]
+}

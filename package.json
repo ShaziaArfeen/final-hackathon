@@ -1,0 +1,16 @@
+{
+  "name": "sahulat-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sahulat Platform: MERN + Socket.IO full-stack services marketplace (FemHack 2026 MWAD-F)",
+  "scripts": {
+    "dev": "concurrently -n server,client -c green,cyan \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "seed": "npm --prefix server run seed",
+    "test": "npm --prefix server test",
+    "build": "npm --prefix client run build",
+    "install:all": "npm install && npm --prefix server install && npm --prefix client install"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
