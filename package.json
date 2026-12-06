@@ -1,6 +1,7 @@
 {
   "name": "sahulat-platform",
   "version": "1.0.0",
+  "type": "module",
   "private": true,
   "description": "Sahulat Platform: MERN + Socket.IO full-stack services marketplace (FemHack 2026 MWAD-F)",
   "scripts": {
